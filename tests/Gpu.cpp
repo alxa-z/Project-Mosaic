@@ -4,6 +4,7 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
+#include <bit>
 #include <chrono>
 #include <iostream>
 #include <stdexcept>
@@ -47,6 +48,65 @@ bool waitIconified(const mosaic::Window& window, bool expected) {
 	return window.iconified() == expected;
 }
 
+void checkMemory(const mosaic::VulkanContext& context) {
+	using Property = vk::MemoryPropertyFlagBits;
+	const auto& properties = context.getMemoryProperties();
+	const auto& limits = context.getPhysicalDeviceLimits();
+	if (properties.memoryHeapCount == 0 || properties.memoryHeapCount > VK_MAX_MEMORY_HEAPS ||
+		properties.memoryTypeCount == 0 || properties.memoryTypeCount > VK_MAX_MEMORY_TYPES ||
+		!std::has_single_bit(limits.nonCoherentAtomSize) || limits.maxMemoryAllocationCount == 0) {
+		throw std::runtime_error("Vulkan returned invalid memory properties or limits");
+	}
+	for (std::uint32_t index = 0; index < properties.memoryHeapCount; ++index) {
+		if (properties.memoryHeaps[index].size == 0) {
+			throw std::runtime_error("Vulkan returned an empty memory heap");
+		}
+	}
+	for (std::uint32_t index = 0; index < properties.memoryTypeCount; ++index) {
+		const auto& type = properties.memoryTypes[index];
+		if (type.heapIndex >= properties.memoryHeapCount || ((type.propertyFlags & Property::eDeviceLocal) &&
+			!(properties.memoryHeaps[type.heapIndex].flags & vk::MemoryHeapFlagBits::eDeviceLocal))) {
+			throw std::runtime_error("Vulkan memory type does not match its heap");
+		}
+	}
+
+	const auto device = context.getDevice();
+	const auto& dispatch = context.getDispatch();
+	const vk::BufferCreateInfo bufferInfo({}, 4096, vk::BufferUsageFlagBits::eTransferSrc);
+	const auto buffer = mosaic::ownChild(device, device.createBuffer(bufferInfo, nullptr, dispatch), dispatch);
+	const auto requirements = device.getBufferMemoryRequirements(buffer.get(), dispatch);
+	if (requirements.size < bufferInfo.size || !std::has_single_bit(requirements.alignment)) {
+		throw std::runtime_error("Vulkan returned invalid buffer size or alignment requirements");
+	}
+
+	constexpr auto required = Property::eHostVisible | Property::eHostCoherent;
+	constexpr auto preferred = Property::eHostCached;
+	const auto isCompatible = [&](std::uint32_t index) {
+		return index < properties.memoryTypeCount && (requirements.memoryTypeBits & (std::uint32_t{1} << index)) &&
+			(properties.memoryTypes[index].propertyFlags & required) == required;
+	};
+	const auto selected = mosaic::findMemoryType(properties, requirements.memoryTypeBits, required, preferred);
+	if (!isCompatible(selected)) {
+		throw std::runtime_error("Memory type selection did not honor Vulkan buffer requirements");
+	}
+
+	constexpr int iterations = 32;
+	for (int iteration = 0; iteration < iterations; ++iteration) {
+		const auto allocation = context.allocateMemory(requirements, required, preferred);
+		const auto info = allocation.getInfo();
+		if (!allocation || info.size != requirements.size || !isCompatible(info.memoryTypeIndex) ||
+			info.propertyFlags != properties.memoryTypes[info.memoryTypeIndex].propertyFlags) {
+			throw std::runtime_error("Vulkan memory allocation did not match its requirements or metadata");
+		}
+		if (iteration == 0) {
+			std::cout << "Buffer requirements: " << requirements.size << " bytes, alignment " << requirements.alignment
+				<< ", memoryTypeBits=0x" << std::hex << requirements.memoryTypeBits << std::dec
+				<< " | selected type " << info.memoryTypeIndex << ' ' << vk::to_string(info.propertyFlags) << '\n';
+		}
+	}
+	std::cout << "Completed " << iterations << " device memory allocations and releases\n";
+}
+
 }
 
 int main(int argc, char** argv) {
@@ -81,7 +141,12 @@ int main(int argc, char** argv) {
 					return window.createSurface(instance);
 				},
 				true, log);
-			render(window, renderer, true);
+			if (mode == "memory") {
+				checkMemory(renderer);
+			}
+			else {
+				render(window, renderer, true);
+			}
 
 			if (mode.empty()) {
 				checkZeroExtent(renderer);

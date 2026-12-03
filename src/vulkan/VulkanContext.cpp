@@ -3,6 +3,7 @@
 #include "vulkan/Swapchain.h"
 
 #include <algorithm>
+#include <cinttypes>
 #include <cstdio>
 #include <cstring>
 #include <limits>
@@ -17,6 +18,28 @@ namespace {
 constexpr char validationLayer[] = "VK_LAYER_KHRONOS_validation";
 constexpr std::uint64_t acquireTimeoutNs = 100'000'000;
 constexpr auto infiniteTimeout = std::numeric_limits<std::uint64_t>::max();
+#ifdef NDEBUG
+constexpr bool debugBuild = false;
+#else
+constexpr bool debugBuild = true;
+#endif
+
+void reportMemoryProperties(const vk::PhysicalDeviceMemoryProperties& properties,
+	const vk::PhysicalDeviceLimits& limits) {
+	constexpr auto bytesPerMiB = 1024.0 * 1024.0;
+	std::printf("Vulkan memory: %u heaps, %u types | nonCoherentAtomSize: %" PRIu64
+		" bytes | maxMemoryAllocationCount: %u\n", properties.memoryHeapCount, properties.memoryTypeCount,
+		limits.nonCoherentAtomSize, limits.maxMemoryAllocationCount);
+	for (std::uint32_t index = 0; index < properties.memoryHeapCount; ++index) {
+		const auto& heap = properties.memoryHeaps[index];
+		std::printf("  Heap %u: %" PRIu64 " bytes (%.2f MiB) | %s\n", index, heap.size,
+			static_cast<double>(heap.size) / bytesPerMiB, vk::to_string(heap.flags).c_str());
+	}
+	for (std::uint32_t index = 0; index < properties.memoryTypeCount; ++index) {
+		const auto& type = properties.memoryTypes[index];
+		std::printf("  Type %u: heap %u | %s\n", index, type.heapIndex, vk::to_string(type.propertyFlags).c_str());
+	}
+}
 
 bool hasExtension(const std::vector<vk::ExtensionProperties>& extensions, const char* name) {
 	return std::ranges::any_of(extensions, [name](const auto& extension) {
@@ -151,6 +174,9 @@ VulkanContext::VulkanContext(std::span<const char* const> windowExtensions, cons
 		throw std::runtime_error("Window surface provider returned a null Vulkan surface");
 	}
 	createDevice();
+	if (debugBuild || validation) {
+		reportMemoryProperties(memoryProperties, physicalDeviceLimits);
+	}
 	const auto device = this->device.get();
 	pipelineLayout = ownChild(device, device.createPipelineLayout({}, nullptr, dispatch), dispatch);
 	for (auto& frame : frames) {
@@ -222,9 +248,16 @@ void VulkanContext::createDevice() {
 	graphicsQueue = device.get().getQueue(graphicsFamily, 0, dispatch);
 	presentQueue = device.get().getQueue(presentFamily, 0, dispatch);
 	const auto properties = physicalDevice.getProperties(dispatch);
+	memoryProperties = physicalDevice.getMemoryProperties(dispatch);
+	physicalDeviceLimits = properties.limits;
 	std::printf("Vulkan GPU: %s | graphics family %u | present family %u | present fences: %s\n",
 		properties.deviceName.data(), graphicsFamily, presentFamily,
 		presentFences ? extensions.back() : "unavailable");
+}
+
+MemoryAllocation VulkanContext::allocateMemory(const vk::MemoryRequirements& requirements,
+	vk::MemoryPropertyFlags required, vk::MemoryPropertyFlags preferred) const {
+	return allocateDeviceMemory(device.get(), dispatch, memoryProperties, requirements, required, preferred);
 }
 
 void VulkanContext::waitForFence(vk::Fence fence) const {

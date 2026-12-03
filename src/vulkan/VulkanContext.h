@@ -1,7 +1,7 @@
 #ifndef MOSAIC_VULKANCONTEXT_H
 #define MOSAIC_VULKANCONTEXT_H
 
-#include "vulkan/Handles.h"
+#include "vulkan/memory.hpp"
 
 #include <array>
 #include <atomic>
@@ -41,6 +41,8 @@ private:
 	bool khrSurfaceMaintenance{};
 	bool extSurfaceMaintenance{};
 	vk::PhysicalDevice physicalDevice;
+	vk::PhysicalDeviceMemoryProperties memoryProperties;
+	vk::PhysicalDeviceLimits physicalDeviceLimits;
 	std::uint32_t graphicsFamily{};
 	std::uint32_t presentFamily{};
 	RootHandle<vk::Device> device;
@@ -69,6 +71,26 @@ public:
 	VulkanContext& operator=(const VulkanContext&) = delete;
 	VulkanContext(VulkanContext&&) = delete;
 	VulkanContext& operator=(VulkanContext&&) = delete;
+
+	[[nodiscard]] const vk::PhysicalDeviceMemoryProperties& getMemoryProperties() const noexcept {
+		return memoryProperties;
+	}
+
+	[[nodiscard]] const vk::PhysicalDeviceLimits& getPhysicalDeviceLimits() const noexcept {
+		return physicalDeviceLimits;
+	}
+
+	// Borrowed for device resource operations. Both are tied to this context's lifetime.
+	[[nodiscard]] vk::Device getDevice() const noexcept {
+		return device.get();
+	}
+
+	[[nodiscard]] const Dispatch& getDispatch() const noexcept {
+		return dispatch;
+	}
+
+	[[nodiscard]] MemoryAllocation allocateMemory(const vk::MemoryRequirements& requirements,
+		vk::MemoryPropertyFlags required, vk::MemoryPropertyFlags preferred = {}) const;
 
 	void invalidateSwapchain() noexcept {
 		rebuild = true;

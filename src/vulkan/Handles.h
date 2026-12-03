@@ -29,6 +29,15 @@ struct ChildDestroy {
 	}
 };
 
+struct DeviceMemoryFree {
+	vk::Device device{};
+	const Dispatch* dispatch{};
+
+	void operator()(vk::DeviceMemory memory) const noexcept {
+		device.freeMemory(memory, nullptr, *dispatch);
+	}
+};
+
 template<class Handle>
 using RootHandle = OwnedHandle<Handle, RootDestroy<Handle>>;
 

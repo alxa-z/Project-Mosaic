@@ -57,7 +57,7 @@ Ponovno pokretanje build komande koristi postojeće objekte. Kada se promeni GLS
 
 ## Testiranje i Vulkan validacija
 
-Standardni CTest pokreće `ownership` i oba SPIR-V validatora. Za build bez GLFW aplikacije može se konfigurisati `MOSAIC_BUILD_APP=OFF` u zasebnom build direktorijumu. GPU testovi su opcioni i zahtevaju GLFW, fizički GPU, grafičku sesiju i Vulkan validation sloj.
+Standardni CTest pokreće CPU testove `ownership` i `memory` i oba SPIR-V validatora. Za build bez GLFW aplikacije može se konfigurisati `MOSAIC_BUILD_APP=OFF` u zasebnom build direktorijumu. GPU testovi su opcioni i zahtevaju GLFW, fizički GPU, grafičku sesiju i Vulkan validation sloj.
 
 ```bash
 cmake --preset linux-gcc-debug -DMOSAIC_ENABLE_GPU_TESTS=ON
@@ -77,6 +77,8 @@ XDG_SESSION_TYPE=x11 ctest --preset linux-gcc-debug -V -L gpu --output-log build
 ```
 
 `gpu.startup_shutdown` proverava delimičnu Vulkan inicijalizaciju, prezentaciju, pauzu pri nultom extent-u i ponovno kreiranje swapchaina. `gpu.resize` proverava ponovno kreiranje swapchaina pri promeni veličine. Na Wayland-u compositor može odbiti programsku promenu geometrije. U tom slučaju CTest prikazuje preskočen test. `gpu.minimize_restore` pokreće programsku ikonifikaciju i vraćanje pod X11 window managerom koji pruža te operacije. Na Wayland-u proveri ponašanje ručno preko compositora u meri u kojoj podržava minimize/restore, kao i oporavak posle promene veličine i vraćanja fokusa. [GLFW Wayland ograničenja](https://www.glfw.org/docs/3.4/group__window.html).
+
+`gpu.memory` proverava heapove i tipove izabranog GPU-a i ponavlja eksplicitnu alokaciju i oslobađanje memorije na osnovu zahteva privremenog buffera. [Upravljanje GPU memorijom](docs/GPU_MEMORY_MANAGEMENT.md).
 
 Za proveru resursa na CPU strani pokreni Valgrind nad testom vlasništva.
 

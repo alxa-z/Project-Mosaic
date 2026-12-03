@@ -60,6 +60,7 @@ add_custom_target(mosaic_shaders DEPENDS ${shaderHeaders})
 
 add_library(mosaic_vulkan STATIC
 	src/vulkan/VulkanContext.cpp
+	src/vulkan/memory.cpp
 	src/vulkan/Pipeline.cpp
 	src/vulkan/Swapchain.cpp
 	${shaderHeaders}
@@ -93,6 +94,10 @@ if(BUILD_TESTING)
 	target_include_directories(mosaic_ownership_tests PRIVATE src)
 	add_test(NAME ownership COMMAND mosaic_ownership_tests)
 
+	add_executable(mosaic_memory_tests tests/Memory.cpp)
+	target_link_libraries(mosaic_memory_tests PRIVATE mosaic_vulkan)
+	add_test(NAME memory COMMAND mosaic_memory_tests)
+
 	if(MOSAIC_ENABLE_GPU_TESTS)
 		if(NOT MOSAIC_BUILD_APP)
 			message(FATAL_ERROR "MOSAIC_ENABLE_GPU_TESTS requires MOSAIC_BUILD_APP.")
@@ -102,7 +107,8 @@ if(BUILD_TESTING)
 		add_test(NAME gpu.startup_shutdown COMMAND mosaic_gpu_tests)
 		add_test(NAME gpu.resize COMMAND mosaic_gpu_tests resize)
 		add_test(NAME gpu.minimize_restore COMMAND mosaic_gpu_tests minimize)
-		set_tests_properties(gpu.startup_shutdown gpu.resize gpu.minimize_restore
+		add_test(NAME gpu.memory COMMAND mosaic_gpu_tests memory)
+		set_tests_properties(gpu.startup_shutdown gpu.resize gpu.minimize_restore gpu.memory
 			PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 40 SKIP_RETURN_CODE 77)
 	endif()
 endif()

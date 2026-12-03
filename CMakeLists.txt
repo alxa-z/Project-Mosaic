@@ -1,13 +1,13 @@
 cmake_minimum_required(VERSION 3.25)
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
-    message(FATAL_ERROR "Use an out-of-source build, for example cmake --preset linux-gcc-debug.")
+	message(FATAL_ERROR "Use an out-of-source build, for example cmake --preset linux-gcc-debug.")
 endif()
 
 project(ProjectMosaic VERSION 0.1.0 LANGUAGES CXX)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    message(FATAL_ERROR "Project Mosaic requires Linux and GNU C++ (g++).")
+	message(FATAL_ERROR "Project Mosaic requires Linux and GNU C++ (g++).")
 endif()
 
 include(CTest)
@@ -17,7 +17,7 @@ option(MOSAIC_ENABLE_GPU_TESTS "Register tests that open a window and use Vulkan
 
 find_package(Vulkan 1.4.357 REQUIRED COMPONENTS glslc)
 if(NOT EXISTS "${Vulkan_INCLUDE_DIR}/vulkan/vulkan.hpp")
-    message(FATAL_ERROR "Vulkan-Hpp (vulkan/vulkan.hpp) is missing. Install Vulkan headers with Vulkan-Hpp.")
+	message(FATAL_ERROR "Vulkan-Hpp (vulkan/vulkan.hpp) is missing. Install Vulkan headers with Vulkan-Hpp.")
 endif()
 find_program(MOSAIC_SPIRV_VAL NAMES spirv-val REQUIRED DOC "SPIRV-Tools validator")
 
@@ -31,77 +31,78 @@ target_compile_features(mosaic_options INTERFACE cxx_std_20)
 target_compile_options(mosaic_options INTERFACE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
 target_link_options(mosaic_options INTERFACE -fuse-ld=bfd)
 
-set(shader_output "${CMAKE_CURRENT_BINARY_DIR}/generated")
-set(shader_headers)
-foreach(stage IN ITEMS vert frag)
-    set(source "${CMAKE_CURRENT_SOURCE_DIR}/shaders/triangle.${stage}")
-    set(spirv "${shader_output}/triangle.${stage}.spv")
-    set(header "${shader_output}/triangle_${stage}.hpp")
-    set(depfile "${spirv}.d")
-    add_custom_command(
-        OUTPUT "${spirv}" "${header}"
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${shader_output}"
-        COMMAND Vulkan::glslc --target-env=vulkan1.0 -MD -MF "${depfile}" "${source}" -o "${spirv}"
-        COMMAND "${MOSAIC_SPIRV_VAL}" --target-env vulkan1.0 "${spirv}"
-        COMMAND "${CMAKE_COMMAND}" "-DINPUT=${spirv}" "-DOUTPUT=${header}"
-            "-DNAME=triangle_${stage}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedSpirv.cmake"
-        DEPENDS "${source}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedSpirv.cmake" Vulkan::glslc "${MOSAIC_SPIRV_VAL}"
-        DEPFILE "${depfile}"
-        VERBATIM
-        COMMENT "Compiling, validating and embedding triangle.${stage}"
-    )
-    list(APPEND shader_headers "${header}")
-    if(BUILD_TESTING)
-        add_test(NAME shader.${stage} COMMAND "${MOSAIC_SPIRV_VAL}" --target-env vulkan1.0 "${spirv}")
-    endif()
+set(shaderOutput "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(shaderHeaders)
+foreach(stage IN ITEMS Vert Frag)
+	string(TOLOWER "${stage}" extension)
+	set(source "${CMAKE_CURRENT_SOURCE_DIR}/shaders/Triangle.${extension}")
+	set(spirv "${shaderOutput}/Triangle.${extension}.spv")
+	set(header "${shaderOutput}/Triangle${stage}.h")
+	set(depfile "${spirv}.d")
+	add_custom_command(
+		OUTPUT "${spirv}" "${header}"
+		COMMAND "${CMAKE_COMMAND}" -E make_directory "${shaderOutput}"
+		COMMAND Vulkan::glslc --target-env=vulkan1.0 -MD -MF "${depfile}" "${source}" -o "${spirv}"
+		COMMAND "${MOSAIC_SPIRV_VAL}" --target-env vulkan1.0 "${spirv}"
+		COMMAND "${CMAKE_COMMAND}" "-DINPUT=${spirv}" "-DOUTPUT=${header}"
+			"-DNAME=triangle${stage}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedSpirv.cmake"
+		DEPENDS "${source}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedSpirv.cmake" Vulkan::glslc "${MOSAIC_SPIRV_VAL}"
+		DEPFILE "${depfile}"
+		VERBATIM
+		COMMENT "Compiling, validating and embedding Triangle.${extension}"
+	)
+	list(APPEND shaderHeaders "${header}")
+	if(BUILD_TESTING)
+		add_test(NAME shader.${extension} COMMAND "${MOSAIC_SPIRV_VAL}" --target-env vulkan1.0 "${spirv}")
+	endif()
 endforeach()
-add_custom_target(mosaic_shaders DEPENDS ${shader_headers})
+add_custom_target(mosaic_shaders DEPENDS ${shaderHeaders})
 
 add_library(mosaic_vulkan STATIC
-    src/vulkan/context.cpp
-    src/vulkan/pipeline.cpp
-    src/vulkan/swapchain.cpp
-    ${shader_headers}
+	src/vulkan/VulkanContext.cpp
+	src/vulkan/Pipeline.cpp
+	src/vulkan/Swapchain.cpp
+	${shaderHeaders}
 )
 target_link_libraries(mosaic_vulkan PUBLIC mosaic_options Vulkan::Vulkan)
-target_include_directories(mosaic_vulkan PUBLIC src PRIVATE "${shader_output}")
+target_include_directories(mosaic_vulkan PUBLIC src PRIVATE "${shaderOutput}")
 target_compile_definitions(mosaic_vulkan PUBLIC
-    VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1
-    VULKAN_HPP_NO_DEFAULT_DISPATCHER=1
-    VULKAN_HPP_NO_SMART_HANDLE=1
+	VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1
+	VULKAN_HPP_NO_DEFAULT_DISPATCHER=1
+	VULKAN_HPP_NO_SMART_HANDLE=1
 )
 add_dependencies(mosaic_vulkan mosaic_shaders)
 
 if(MOSAIC_BUILD_APP)
-    find_package(glfw3 3.4 REQUIRED CONFIG)
+	find_package(glfw3 3.4 REQUIRED CONFIG)
 
-    add_library(mosaic_window STATIC src/window.cpp)
-    target_link_libraries(mosaic_window PUBLIC mosaic_vulkan PRIVATE glfw)
-    target_compile_definitions(mosaic_window PRIVATE GLFW_INCLUDE_NONE)
+	add_library(mosaic_window STATIC src/Window.cpp)
+	target_link_libraries(mosaic_window PUBLIC mosaic_vulkan PRIVATE glfw)
+	target_compile_definitions(mosaic_window PRIVATE GLFW_INCLUDE_NONE)
 
-    add_executable(Project-Mosaic src/main.cpp src/application.cpp)
-    target_link_libraries(Project-Mosaic PRIVATE mosaic_window)
-    target_compile_definitions(Project-Mosaic PRIVATE
-        MOSAIC_DEFAULT_VALIDATION=$<IF:$<CONFIG:Debug>,1,0>
-    )
+	add_executable(Project-Mosaic src/Main.cpp src/Application.cpp)
+	target_link_libraries(Project-Mosaic PRIVATE mosaic_window)
+	target_compile_definitions(Project-Mosaic PRIVATE
+		MOSAIC_DEFAULT_VALIDATION=$<IF:$<CONFIG:Debug>,1,0>
+	)
 endif()
 
 if(BUILD_TESTING)
-    add_executable(mosaic_ownership_tests tests/ownership.cpp)
-    target_link_libraries(mosaic_ownership_tests PRIVATE mosaic_options)
-    target_include_directories(mosaic_ownership_tests PRIVATE src)
-    add_test(NAME ownership COMMAND mosaic_ownership_tests)
+	add_executable(mosaic_ownership_tests tests/Ownership.cpp)
+	target_link_libraries(mosaic_ownership_tests PRIVATE mosaic_options)
+	target_include_directories(mosaic_ownership_tests PRIVATE src)
+	add_test(NAME ownership COMMAND mosaic_ownership_tests)
 
-    if(MOSAIC_ENABLE_GPU_TESTS)
-        if(NOT MOSAIC_BUILD_APP)
-            message(FATAL_ERROR "MOSAIC_ENABLE_GPU_TESTS requires MOSAIC_BUILD_APP.")
-        endif()
-        add_executable(mosaic_gpu_tests tests/gpu.cpp)
-        target_link_libraries(mosaic_gpu_tests PRIVATE mosaic_window glfw)
-        add_test(NAME gpu.startup_shutdown COMMAND mosaic_gpu_tests)
-        add_test(NAME gpu.resize COMMAND mosaic_gpu_tests resize)
-        add_test(NAME gpu.minimize_restore COMMAND mosaic_gpu_tests minimize)
-        set_tests_properties(gpu.startup_shutdown gpu.resize gpu.minimize_restore
-            PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 40 SKIP_RETURN_CODE 77)
-    endif()
+	if(MOSAIC_ENABLE_GPU_TESTS)
+		if(NOT MOSAIC_BUILD_APP)
+			message(FATAL_ERROR "MOSAIC_ENABLE_GPU_TESTS requires MOSAIC_BUILD_APP.")
+		endif()
+		add_executable(mosaic_gpu_tests tests/Gpu.cpp)
+		target_link_libraries(mosaic_gpu_tests PRIVATE mosaic_window glfw)
+		add_test(NAME gpu.startup_shutdown COMMAND mosaic_gpu_tests)
+		add_test(NAME gpu.resize COMMAND mosaic_gpu_tests resize)
+		add_test(NAME gpu.minimize_restore COMMAND mosaic_gpu_tests minimize)
+		set_tests_properties(gpu.startup_shutdown gpu.resize gpu.minimize_restore
+			PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 40 SKIP_RETURN_CODE 77)
+	endif()
 endif()

@@ -118,7 +118,7 @@ grim -g "$(slurp)" build/linux-gcc-debug/triangle.png
 
 ```bash
 ln -s build/linux-gcc-debug/compile_commands.json compile_commands.json
-clangd --check=src/vulkan/pipeline.cpp --compile-commands-dir=build/linux-gcc-debug --query-driver=/usr/bin/g++
+clangd --check=src/vulkan/Pipeline.cpp --compile-commands-dir=build/linux-gcc-debug --query-driver=/usr/bin/g++
 nvim .
 ```
 

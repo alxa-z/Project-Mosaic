@@ -141,7 +141,7 @@ void testAllocationOwnership() {
 	const vk::Device secondDevice(reinterpret_cast<VkDevice>(&secondTrace));
 	const vk::MemoryRequirements requirements(4096, 256, 0b001110);
 	const auto allocate = [&properties, &requirements](vk::Device device, const mosaic::Dispatch& dispatch) {
-		return mosaic::allocateDeviceMemory(device, dispatch, properties, requirements, Property::eHostVisible,
+		return mosaic::allocateDeviceMemory(device, dispatch, properties, requirements, 256, Property::eHostVisible,
 			Property::eHostCached | Property::eHostCoherent);
 	};
 
@@ -195,7 +195,7 @@ void testAllocationFeatureFiltering() {
 	const auto dispatch = mockDispatch<1>();
 	MockDevice trace;
 	const vk::Device device(reinterpret_cast<VkDevice>(&trace));
-	const auto memory = mosaic::allocateDeviceMemory(device, dispatch, properties, {4096, 256, 0b1111}, local);
+	const auto memory = mosaic::allocateDeviceMemory(device, dispatch, properties, {4096, 256, 0b1111}, 256, local);
 	check(memory.getInfo().memoryTypeIndex == 3, "Allocation used a memory type that requires an opt-in feature");
 }
 

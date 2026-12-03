@@ -129,6 +129,8 @@ bool VulkanContext::recreateSwapchain(vk::Extent2D framebufferSize) {
 		vk::ClearValue(vk::ClearColorValue(std::array{0.02f, 0.04f, 0.10f, 1.0f}))
 	};
 
+	const auto vertices = vertexBuffer.get();
+	constexpr vk::DeviceSize vertexOffset = 0;
 	for (std::size_t index = 0; index < images.size(); ++index) {
 		const auto commands = next->commandBuffers[index];
 		commands.begin(vk::CommandBufferBeginInfo{}, dispatch);
@@ -141,6 +143,7 @@ bool VulkanContext::recreateSwapchain(vk::Extent2D framebufferSize) {
 		
 		commands.beginRenderPass(begin, vk::SubpassContents::eInline, dispatch);
 		commands.bindPipeline(vk::PipelineBindPoint::eGraphics, next->pipeline.get(), dispatch);
+		commands.bindVertexBuffers(0, 1, &vertices, &vertexOffset, dispatch);
 		commands.draw(3, 1, 0, 0, dispatch);
 		commands.endRenderPass(dispatch);
 		commands.end(dispatch);

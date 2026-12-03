@@ -1,6 +1,7 @@
 #include "vulkan/VulkanContext.h"
 
 #include "vulkan/Swapchain.h"
+#include "vulkan/Vertex.h"
 
 #include <algorithm>
 #include <cinttypes>
@@ -18,6 +19,12 @@ namespace {
 constexpr char validationLayer[] = "VK_LAYER_KHRONOS_validation";
 constexpr std::uint64_t acquireTimeoutNs = 100'000'000;
 constexpr auto infiniteTimeout = std::numeric_limits<std::uint64_t>::max();
+constexpr std::array<Vertex, 3> triangleVertices{{
+	{{0.00f, -0.65f}, {1.0f, 0.0f, 0.0f}},
+	{{-0.42f, 0.55f}, {0.0f, 1.0f, 0.0f}},
+	{{0.42f, 0.55f}, {0.0f, 0.0f, 1.0f}}
+}};
+
 #ifdef NDEBUG
 constexpr bool debugBuild = false;
 #else
@@ -179,6 +186,24 @@ VulkanContext::VulkanContext(std::span<const char* const> windowExtensions, cons
 	}
 	const auto device = this->device.get();
 	pipelineLayout = ownChild(device, device.createPipelineLayout({}, nullptr, dispatch), dispatch);
+
+	const auto vertices = std::as_bytes(std::span(triangleVertices));
+	using Property = vk::MemoryPropertyFlagBits;
+	vertexBuffer = Buffer(
+		device,
+		dispatch,
+		memoryProperties,
+		physicalDeviceLimits.nonCoherentAtomSize,
+		vertices.size(),
+		vk::BufferUsageFlagBits::eVertexBuffer,
+		Property::eHostVisible,
+		Property::eHostCoherent
+	);
+
+	vertexBuffer.map();
+	vertexBuffer.write(0, vertices);
+	vertexBuffer.unmap();
+
 	for (auto& frame : frames) {
 		frame.imageAvailable = ownChild(device, device.createSemaphore({}, nullptr, dispatch), dispatch);
 		frame.acquisition = ownChild(device, device.createFence({}, nullptr, dispatch), dispatch);
@@ -257,7 +282,8 @@ void VulkanContext::createDevice() {
 
 MemoryAllocation VulkanContext::allocateMemory(const vk::MemoryRequirements& requirements,
 	vk::MemoryPropertyFlags required, vk::MemoryPropertyFlags preferred) const {
-	return allocateDeviceMemory(device.get(), dispatch, memoryProperties, requirements, required, preferred);
+	return allocateDeviceMemory(device.get(), dispatch, memoryProperties, requirements,
+		physicalDeviceLimits.nonCoherentAtomSize, required, preferred);
 }
 
 void VulkanContext::waitForFence(vk::Fence fence) const {

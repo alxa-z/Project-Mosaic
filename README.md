@@ -23,7 +23,7 @@ sudo pacman -S --needed gdb vulkan-tools renderdoc valgrind clang
 sudo pacman -S --needed grim slurp
 ```
 
-CMake i CTest zahtevaju **3.25+**, GLFW **3.4+**, a Vulkan C i Vulkan-Hpp headeri **1.4.357+**. GNU kompajler i `libstdc++` moraju podržati korišćene C++20 mogućnosti. GCC 11+ je razvojna osnova za C++20. Vulkan runtime koristi API **1.0** uz WSI i `VK_KHR_swapchain`. [Verzije, detalji linkovanja i potpuni stack](docs/TECH_STACK.md).
+CMake i CTest zahtevaju **3.25+**, GLFW **3.4+**, a Vulkan C i Vulkan-Hpp headeri **1.4.357+**. GNU kompajler i `libstdc++` moraju podržati korišćene C++20 mogućnosti. GCC 11+ je razvojna osnova za C++20. Vulkan runtime koristi API **1.0** uz WSI i `VK_KHR_swapchain`.
 
 ## Kloniranje, build i pokretanje
 
@@ -57,7 +57,7 @@ Ponovno pokretanje build komande koristi postojeće objekte. Kada se promeni GLS
 
 ## Testiranje i Vulkan validacija
 
-Standardni CTest pokreće CPU testove `ownership` i `memory` i oba SPIR-V validatora. Za build bez GLFW aplikacije može se konfigurisati `MOSAIC_BUILD_APP=OFF` u zasebnom build direktorijumu. GPU testovi su opcioni i zahtevaju GLFW, fizički GPU, grafičku sesiju i Vulkan validation sloj.
+Standardni CTest pokreće CPU testove `ownership`, `memory` i `buffer` i oba SPIR-V validatora. Za build bez GLFW aplikacije može se konfigurisati `MOSAIC_BUILD_APP=OFF` u zasebnom build direktorijumu. GPU testovi su opcioni i zahtevaju GLFW, fizički GPU, grafičku sesiju i Vulkan validation sloj.
 
 ```bash
 cmake --preset linux-gcc-debug -DMOSAIC_ENABLE_GPU_TESTS=ON
@@ -78,7 +78,7 @@ XDG_SESSION_TYPE=x11 ctest --preset linux-gcc-debug -V -L gpu --output-log build
 
 `gpu.startup_shutdown` proverava delimičnu Vulkan inicijalizaciju, prezentaciju, pauzu pri nultom extent-u i ponovno kreiranje swapchaina. `gpu.resize` proverava ponovno kreiranje swapchaina pri promeni veličine. Na Wayland-u compositor može odbiti programsku promenu geometrije. U tom slučaju CTest prikazuje preskočen test. `gpu.minimize_restore` pokreće programsku ikonifikaciju i vraćanje pod X11 window managerom koji pruža te operacije. Na Wayland-u proveri ponašanje ručno preko compositora u meri u kojoj podržava minimize/restore, kao i oporavak posle promene veličine i vraćanja fokusa. [GLFW Wayland ograničenja](https://www.glfw.org/docs/3.4/group__window.html).
 
-`gpu.memory` proverava heapove i tipove izabranog GPU-a i ponavlja eksplicitnu alokaciju i oslobađanje memorije na osnovu zahteva privremenog buffera. [Upravljanje GPU memorijom](docs/GPU_MEMORY_MANAGEMENT.md).
+`gpu.memory` proverava heapove i tipove izabranog GPU-a i ponavlja eksplicitnu alokaciju i oslobađanje memorije na osnovu zahteva privremenog buffera.
 
 Za proveru resursa na CPU strani pokreni Valgrind nad testom vlasništva.
 
@@ -99,7 +99,7 @@ backtrace
 continue
 ```
 
-Za snimak frejma otvori RenderDoc sa `qrenderdoc`. U **Launch Application** izaberi `build/linux-gcc-debug/Project-Mosaic` iz svog klona, pokreni program i snimi frejm pomoću **F12**. U **Event Browser** izaberi draw od tri verteksa. U **Texture Viewer** proveri color attachment. U uglovima je jednolična tamnoplava pozadina, blizu temena preovlađuju crvena, zelena i plava, a u unutrašnjosti se kanali glatko mešaju. U event-u početka render pass-a očekivana linearna clear vrednost je `(0.02, 0.04, 0.10, 1.0)`. Na sRGB attachmentu kodirane vrednosti piksela se razlikuju od linearnih. Sačuvaj capture ili eksport piksela unutar build direktorijuma. [RenderDoc](https://github.com/baldurk/renderdoc).
+Za snimak frejma otvori RenderDoc sa `qrenderdoc`. U **Launch Application** izaberi `build/linux-gcc-debug/Project-Mosaic` iz svog klona, pokreni program i snimi frejm pomoću **F12**. U **Event Browser** izaberi draw od tri verteksa. U **Mesh Viewer** proveri poziciju i RGB boju za svaki verteks iz buffera na bindingu 0. U **Texture Viewer** proveri color attachment. U uglovima je jednolična tamnoplava pozadina, blizu temena preovlađuju crvena, zelena i plava, a u unutrašnjosti se kanali glatko mešaju. U event-u početka render pass-a očekivana linearna clear vrednost je `(0.02, 0.04, 0.10, 1.0)`. Na sRGB attachmentu kodirane vrednosti piksela se razlikuju od linearnih. Sačuvaj capture ili eksport piksela unutar build direktorijuma. [RenderDoc](https://github.com/baldurk/renderdoc).
 
 Za odvojenu proveru bez capture sloja zabeleži log. U drugom terminalu, dok je prozor vidljiv, možeš sačuvati i screenshot selekcijom prozora preko `slurp`.
 
@@ -147,5 +147,4 @@ Dok je C++ buffer otvoren, `Ctrl-X Ctrl-O` pokreće ugrađenu dopunu, `gd` može
 | `src/` | Ulazna tačka, GLFW prozor i aplikaciona petlja. |
 | `src/vulkan/` | Eksplicitan dispatch, inicijalizacija i ownership, swapchain, pipeline i sinhronizacija. |
 | `tests/` | CPU testovi vlasništva i opcioni GLFW/Vulkan GPU scenariji. |
-| `docs/` | [Tehnološki stack](docs/TECH_STACK.md), [životni vek resursa](docs/RESOURCE_MANAGEMENT.md) i [razvojni plan](docs/ROADMAP.md). |
 | `build/` | Lokalni generisani fajlovi odvojeni po presetu i izuzeti iz Git-a. |

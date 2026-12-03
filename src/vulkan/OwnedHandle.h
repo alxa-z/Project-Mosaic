@@ -45,6 +45,10 @@ public:
 		return handle;
 	}
 
+	[[nodiscard]] const Destroy& getDeleter() const noexcept {
+		return destroy;
+	}
+
 	explicit operator bool() const noexcept {
 		return static_cast<bool>(handle);
 	}

@@ -1,9 +1,11 @@
 #include "vulkan/Swapchain.h"
 
+#include "vulkan/Vertex.h"
 #include "TriangleFrag.h"
 #include "TriangleVert.h"
 
 #include <array>
+#include <cstddef>
 #include <stdexcept>
 
 namespace mosaic {
@@ -56,7 +58,13 @@ DeviceHandle<vk::Pipeline> createTrianglePipeline(vk::Device device, const Dispa
 		vk::PipelineShaderStageCreateInfo({}, vk::ShaderStageFlagBits::eFragment, fragment.get(), "main")
 	};
 
-	const vk::PipelineVertexInputStateCreateInfo vertexInput;
+	const std::array bindings{vk::VertexInputBindingDescription(0, sizeof(Vertex), vk::VertexInputRate::eVertex)};
+	const std::array attributes{
+		vk::VertexInputAttributeDescription(0, 0, vk::Format::eR32G32Sfloat, offsetof(Vertex, position)),
+		vk::VertexInputAttributeDescription(1, 0, vk::Format::eR32G32B32Sfloat, offsetof(Vertex, color))
+	};
+
+	const vk::PipelineVertexInputStateCreateInfo vertexInput({}, bindings, attributes);
 	const vk::PipelineInputAssemblyStateCreateInfo assembly({}, vk::PrimitiveTopology::eTriangleList);
 	const std::array viewports{
 		vk::Viewport(

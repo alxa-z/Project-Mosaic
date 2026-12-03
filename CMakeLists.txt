@@ -60,6 +60,7 @@ add_custom_target(mosaic_shaders DEPENDS ${shaderHeaders})
 
 add_library(mosaic_vulkan STATIC
 	src/vulkan/VulkanContext.cpp
+	src/vulkan/buffer.cpp
 	src/vulkan/memory.cpp
 	src/vulkan/Pipeline.cpp
 	src/vulkan/Swapchain.cpp
@@ -97,6 +98,10 @@ if(BUILD_TESTING)
 	add_executable(mosaic_memory_tests tests/Memory.cpp)
 	target_link_libraries(mosaic_memory_tests PRIVATE mosaic_vulkan)
 	add_test(NAME memory COMMAND mosaic_memory_tests)
+
+	add_executable(mosaic_buffer_tests tests/Buffer.cpp)
+	target_link_libraries(mosaic_buffer_tests PRIVATE mosaic_vulkan)
+	add_test(NAME buffer COMMAND mosaic_buffer_tests)
 
 	if(MOSAIC_ENABLE_GPU_TESTS)
 		if(NOT MOSAIC_BUILD_APP)

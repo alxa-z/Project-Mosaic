@@ -1,7 +1,7 @@
 #ifndef MOSAIC_VULKANCONTEXT_H
 #define MOSAIC_VULKANCONTEXT_H
 
-#include "vulkan/memory.hpp"
+#include "vulkan/buffer.hpp"
 
 #include <array>
 #include <atomic>
@@ -50,6 +50,7 @@ private:
 	vk::Queue graphicsQueue;
 	vk::Queue presentQueue;
 	DeviceHandle<vk::PipelineLayout> pipelineLayout;
+	Buffer vertexBuffer;
 	std::array<FrameSync, 2> frames;
 	std::unique_ptr<Swapchain> swapchain;
 	std::size_t currentFrame{};

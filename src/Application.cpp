@@ -12,15 +12,18 @@ Application::Application(bool validation)
 void Application::run() {
 	while (!window.shouldClose()) {
 		Window::pollEvents();
+
 		if (window.shouldClose()) break;
 		if (window.takeFramebufferResize()) {
 			renderer.invalidateSwapchain();
 		}
+
 		const auto size = window.framebufferSize();
 		if (window.iconified() || size.width == 0 || size.height == 0) {
 			Window::waitEvents();
 			continue;
 		}
+		
 		renderer.drawFrame(size);
 	}
 }

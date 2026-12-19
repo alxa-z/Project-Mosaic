@@ -61,6 +61,7 @@ add_custom_target(mosaic_shaders DEPENDS ${shaderHeaders})
 add_library(mosaic_vulkan STATIC
 	src/vulkan/VulkanContext.cpp
 	src/vulkan/buffer.cpp
+	src/vulkan/BufferTransfer.cpp
 	src/vulkan/memory.cpp
 	src/vulkan/Pipeline.cpp
 	src/vulkan/Swapchain.cpp

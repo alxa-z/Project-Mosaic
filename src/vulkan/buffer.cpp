@@ -7,7 +7,7 @@ namespace mosaic {
 
 Buffer::Buffer(vk::Device device, const Dispatch& dispatch, const vk::PhysicalDeviceMemoryProperties& properties,
 	vk::DeviceSize nonCoherentAtomSize, vk::DeviceSize size, vk::BufferUsageFlags usage,
-	vk::MemoryPropertyFlags required, vk::MemoryPropertyFlags preferred) : size(size) {
+	vk::MemoryPropertyFlags required, vk::MemoryPropertyFlags preferred) : size(size), device(device), usage(usage) {
 	if (size == 0 || !usage) {
 		throw std::invalid_argument("A Vulkan buffer requires a nonzero size and usage");
 	}
@@ -27,6 +27,8 @@ Buffer& Buffer::operator=(Buffer&& other) noexcept {
 		buffer = std::move(other.buffer);
 		requirements = other.requirements;
 		size = other.size;
+		device = other.device;
+		usage = other.usage;
 	}
 
 	return *this;

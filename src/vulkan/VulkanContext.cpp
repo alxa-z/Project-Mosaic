@@ -1,5 +1,6 @@
 #include "vulkan/VulkanContext.h"
 
+#include "vulkan/BufferTransfer.h"
 #include "vulkan/Swapchain.h"
 #include "vulkan/Vertex.h"
 
@@ -188,21 +189,15 @@ VulkanContext::VulkanContext(std::span<const char* const> windowExtensions, cons
 	pipelineLayout = ownChild(device, device.createPipelineLayout({}, nullptr, dispatch), dispatch);
 
 	const auto vertices = std::as_bytes(std::span(triangleVertices));
-	using Property = vk::MemoryPropertyFlagBits;
-	vertexBuffer = Buffer(
+	vertexBuffer = uploadVertexBuffer(
 		device,
 		dispatch,
+		graphicsQueue,
+		graphicsFamily,
 		memoryProperties,
 		physicalDeviceLimits.nonCoherentAtomSize,
-		vertices.size(),
-		vk::BufferUsageFlagBits::eVertexBuffer,
-		Property::eHostVisible,
-		Property::eHostCoherent
+		vertices
 	);
-
-	vertexBuffer.map();
-	vertexBuffer.write(0, vertices);
-	vertexBuffer.unmap();
 
 	for (auto& frame : frames) {
 		frame.imageAvailable = ownChild(device, device.createSemaphore({}, nullptr, dispatch), dispatch);

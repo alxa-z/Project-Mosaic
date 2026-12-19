@@ -2,6 +2,8 @@
 
 Project Mosaic je Vulkan renderer za učenje low-level grafičkog programiranja i eksplicitnog upravljanja GPU resursima. Trenutna aplikacija prikazuje RGB trougao sa interpolacijom boja preko tamnoplave pozadine. Primarno razvojno okruženje je CachyOS sa Hyprland-om i Wayland-om. Izvori i preseti su zajednički za Linux distribucije koje obezbeđuju potrebne pakete.
 
+Vertex buffer trougla se jednom puni pri inicijalizaciji, preko privremenog staging buffera i grafičkog reda. Iscrtavanje zatim koristi device-local memoriju i istu ručku buffera pri ponovnom kreiranju swapchaina.
+
 ## Zavisnosti na CachyOS-u
 
 Instaliraj sistemske pakete na ažuriranom CachyOS-u. Komanda uključuje Vulkan validation sloj koji Debug podrazumevano koristi.
@@ -57,7 +59,7 @@ Ponovno pokretanje build komande koristi postojeće objekte. Kada se promeni GLS
 
 ## Testiranje i Vulkan validacija
 
-Standardni CTest pokreće CPU testove `ownership`, `memory` i `buffer` i oba SPIR-V validatora. Za build bez GLFW aplikacije može se konfigurisati `MOSAIC_BUILD_APP=OFF` u zasebnom build direktorijumu. GPU testovi su opcioni i zahtevaju GLFW, fizički GPU, grafičku sesiju i Vulkan validation sloj.
+Standardni CTest pokreće CPU testove `ownership`, `memory` i `buffer` i oba SPIR-V validatora. Test `buffer` pokriva i provere regiona transfera, snimljene komande i barijeru, flush i redosled oslobađanja pri greškama. Za build bez GLFW aplikacije može se konfigurisati `MOSAIC_BUILD_APP=OFF` u zasebnom build direktorijumu. GPU testovi su opcioni i zahtevaju GLFW, fizički GPU, grafičku sesiju i Vulkan validation sloj.
 
 ```bash
 cmake --preset linux-gcc-debug -DMOSAIC_ENABLE_GPU_TESTS=ON

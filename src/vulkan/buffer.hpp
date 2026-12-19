@@ -14,6 +14,8 @@ private:
 	DeviceHandle<vk::Buffer> buffer;
 	vk::MemoryRequirements requirements;
 	vk::DeviceSize size{};
+	vk::Device device;
+	vk::BufferUsageFlags usage;
 
 public:
 	Buffer() noexcept = default;
@@ -45,6 +47,18 @@ public:
 
 	explicit operator bool() const noexcept {
 		return static_cast<bool>(buffer);
+	}
+
+	[[nodiscard]] vk::Device getDevice() const noexcept {
+		return buffer ? device : vk::Device{};
+	}
+
+	[[nodiscard]] vk::DeviceSize getSize() const noexcept {
+		return buffer ? size : 0;
+	}
+
+	[[nodiscard]] vk::BufferUsageFlags getUsage() const noexcept {
+		return buffer ? usage : vk::BufferUsageFlags{};
 	}
 
 	[[nodiscard]] vk::MemoryRequirements getRequirements() const noexcept {
